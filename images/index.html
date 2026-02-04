@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kopa’s World</title>
+    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Zen+Kaku+Gothic+New:wght@400;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --accent-pink: #ff8cb6;
+            --accent-blue: #70e8e0;
+            --text-dark: #333;
+            --glass-bg: rgba(255, 255, 255, 0.8);
+        }
+        body { margin: 0; font-family: 'Zen Kaku Gothic New', sans-serif; color: var(--text-dark); background: #fff; }
+        
+        /* 背景 */
+        #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+
+        section { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem; box-sizing: border-box; }
+        
+        .hero-title { font-family: 'Italiana', serif; font-size: clamp(3rem, 10vw, 6rem); margin: 0; }
+        .hero-copy { font-size: 1.2rem; letter-spacing: 0.3em; color: var(--accent-pink); font-weight: bold; margin-top: 10px; }
+
+        /* カードデザイン */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            max-width: 800px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.5);
+            margin-top: 2rem;
+        }
+
+        .fav-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; width: 100%; max-width: 1000px; margin-top: 3rem; }
+        .fav-item { 
+            background: white; border-radius: 15px; overflow: hidden; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: 0.3s;
+        }
+        .fav-item:hover { transform: translateY(-10px); }
+        .fav-item img { width: 100%; height: 180px; object-fit: cover; }
+        .fav-item h3 { font-size: 1.1rem; padding: 10px; margin: 0; }
+        .fav-item p { font-size: 0.9rem; color: #666; padding: 0 10px 15px; margin: 0; }
+
+        /* お問い合わせフォーム */
+        form { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 15px; margin-top: 2rem; }
+        input, textarea { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-family: inherit; }
+        .submit-btn { 
+            background: linear-gradient(45deg, var(--accent-pink), var(--accent-blue));
+            color: white; border: none; padding: 15px; border-radius: 30px; 
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+        }
+        .submit-btn:hover { opacity: 0.9; transform: scale(1.02); }
+
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+
+    <section>
+        <h1 class="hero-title">Kopa’s World</h1>
+        <p class="hero-copy">やりたいことしかやらない世界</p>
+    </section>
+
+    <section id="about">
+        <div class="glass-card">
+            <h2 style="font-family: 'Italiana', serif;">About</h2>
+            <p>私の好きなものや、日々の「好奇心ドライブ」を詰め込んだ場所です。スマホを置いて、ゆっくりしていってください。</p>
+        </div>
+    </section>
+
+    <section id="favorites">
+        <h2 style="font-family: 'Italiana', serif; font-size: 2.5rem;">Favorites</h2>
+        <div class="fav-grid">
+            <div class="fav-item">
+                <img src="https://images.unsplash.com/photo-1542708993627-b6e5bbae43c4?w=500" alt="Train">
+                <h3>電車で旅に出る</h3>
+                <p>スマホはしまって、景色を眺める。</p>
+            </div>
+            <div class="fav-item">
+                <img src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=500" alt="Garden">
+                <h3>植物園を散歩</h3>
+                <p>ここは私の広大な庭。</p>
+            </div>
+            <div class="fav-item">
+                <img src="https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=500" alt="Study">
+                <h3>部屋で勉強</h3>
+                <p>好奇心というエンジンで走る時間。</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact">
+        <h2 style="font-family: 'Italiana', serif; font-size: 2.5rem;">Contact</h2>
+        <form id="contactForm">
+            <input type="text" name="name" placeholder="Name" required>
+            <input type="email" name="email" placeholder="Email" required>
+            <textarea name="message" rows="4" placeholder="Message" required></textarea>
+            <button type="submit" class="submit-btn">Send Message</button>
+        </form>
+    </section>
+
+    <script>
+        // --- 背景アニメーション (Fluid Lite) ---
+        let scene, camera, renderer, material;
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            material = new THREE.ShaderMaterial({
+                uniforms: { u_time: { value: 0 } },
+                vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`,
+                fragmentShader: `
+                    uniform float u_time;
+                    void main() {
+                        vec2 uv = gl_FragCoord.xy / vec2(1000.0, 1000.0);
+                        vec3 color = vec3(1.0);
+                        float wave = sin(uv.x * 2.0 + u_time * 0.5) * 0.1;
+                        color = mix(color, vec3(1.0, 0.92, 0.95), sin(u_time * 0.2 + uv.x * 3.0) * 0.5 + 0.5);
+                        color = mix(color, vec3(0.92, 1.0, 0.98), cos(u_time * 0.3 + uv.y * 2.0) * 0.5 + 0.5);
+                        gl_FragColor = vec4(color, 1.0);
+                    }
+                `
+            });
+            scene.add(new THREE.Mesh(geometry, material));
+            animate();
+        }
+        function animate() {
+            requestAnimationFrame(animate);
+            material.uniforms.u_time.value += 0.01;
+            renderer.render(scene, camera);
+        }
+        init();
+
+        // --- GAS送信処理 ---
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbzp93fbsgP8qZXIz2MRM1-BqYdrOcRzDLH3H_uSnqqDKDwDaMnDF9_nC0Me2EI9Y3R1/exec';
+        const form = document.getElementById('contactForm');
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const btn = form.querySelector('button');
+            btn.disabled = true; btn.innerText = 'Sending...';
+            fetch(scriptURL, { method: 'POST', mode: 'no-cors', body: new FormData(form)})
+            .then(() => {
+                alert('送信完了しました！');
+                form.reset();
+                btn.disabled = false; btn.innerText = 'Send Message';
+            })
+            .catch(() => {
+                alert('エラーが発生しました。');
+                btn.disabled = false;
+            });
+        });
+    </script>
+</body>
+</html>
